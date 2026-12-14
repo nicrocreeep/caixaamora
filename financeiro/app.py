@@ -340,8 +340,11 @@ def tela_nova_movimentacao(cliente):
         else:
             st.info("Transferências não entram como receita ou despesa operacional. Elas apenas movimentam dinheiro entre contas/unidades.")
             origem_unidade = st.selectbox("Sai de", ["Amora", "Família"])
-            destino_unidade = "Família" if origem_unidade == "Amora" else "Amora"
-            st.write(f"**Entra em:** {destino_unidade}")
+            destino_unidade = st.selectbox(
+                "Entra em",
+                ["Amora", "Família"],
+                index=1 if origem_unidade == "Amora" else 0,
+            )
             conta_origem = st.text_input("Conta de origem", placeholder="Ex.: Conta bancária da Amora")
             conta_destino = st.text_input("Conta de destino", placeholder="Ex.: Conta pessoal")
             status = st.selectbox("Situação", ["Concluída", "Pendente"])
@@ -432,6 +435,7 @@ def tela_lancamentos(cliente):
             nova_data = st.date_input("Data", item["data"].date(), key="edit_data")
             nova_descricao = st.text_input("Descrição", str(item.get("descricao") or ""), key="edit_desc")
             novo_valor = st.number_input("Valor (R$)", min_value=0.01, value=float(item["valor"]), step=1.0, key="edit_valor")
+            nova_categoria = st.text_input("Categoria", str(item.get("categoria") or ""), key="edit_categoria")
             novo_status = st.text_input("Situação", str(item.get("status") or ""), key="edit_status")
             novas_observacoes = st.text_area("Observações", str(item.get("observacoes") or ""), key="edit_obs")
             salvar_edicao = st.form_submit_button("Salvar correções")
@@ -441,6 +445,7 @@ def tela_lancamentos(cliente):
                     "data": nova_data.isoformat(),
                     "descricao": nova_descricao.strip(),
                     "valor": float(novo_valor),
+                    "categoria": nova_categoria.strip() or None,
                     "status": novo_status.strip(),
                     "observacoes": novas_observacoes.strip() or None,
                 })
