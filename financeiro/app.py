@@ -323,11 +323,10 @@ def tela_lancamento_simples(cliente, tipo, unidade, titulo, descricao_padrao="",
         )
         valor = st.number_input(
             "Valor (R$)",
-            min_value=0.01,
-            value=None,
+            min_value=0.0,
+            value=0.0,
             step=1.0,
             format="%.2f",
-            placeholder="0,00",
         )
         arquivo = st.file_uploader(
             "Comprovante (opcional)",
