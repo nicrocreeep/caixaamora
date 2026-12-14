@@ -436,7 +436,15 @@ def tela_lancamentos(cliente):
             nova_descricao = st.text_input("Descrição", str(item.get("descricao") or ""), key="edit_desc")
             novo_valor = st.number_input("Valor (R$)", min_value=0.01, value=float(item["valor"]), step=1.0, key="edit_valor")
             nova_categoria = st.text_input("Categoria", str(item.get("categoria") or ""), key="edit_categoria")
-            novo_status = st.text_input("Situação", str(item.get("status") or ""), key="edit_status")
+            if item.get("tipo") == "Receita":
+                opcoes_status = ["Recebido", "Pendente"]
+            elif item.get("tipo") == "Despesa":
+                opcoes_status = ["Pago", "Pendente"]
+            else:
+                opcoes_status = ["Concluída", "Pendente"]
+            status_atual = item.get("status") or opcoes_status[0]
+            indice_status = opcoes_status.index(status_atual) if status_atual in opcoes_status else 0
+            novo_status = st.selectbox("Situação", opcoes_status, index=indice_status, key="edit_status")
             novas_observacoes = st.text_area("Observações", str(item.get("observacoes") or ""), key="edit_obs")
             salvar_edicao = st.form_submit_button("Salvar correções")
         if salvar_edicao:
