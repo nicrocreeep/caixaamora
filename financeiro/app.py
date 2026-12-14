@@ -65,15 +65,21 @@ def moeda(valor):
 
 
 def obter_config():
-    obrigatorias = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "APP_PASSWORD"]
+    obrigatorias = ["SUPABASE_URL", "APP_PASSWORD"]
     faltantes = [chave for chave in obrigatorias if not st.secrets.get(chave)]
+    if not (st.secrets.get("SUPABASE_SECRET_KEY") or st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")):
+        faltantes.append("SUPABASE_SECRET_KEY (ou SUPABASE_SERVICE_ROLE_KEY)")
     return faltantes
 
 
 def conectar():
+    chave_servidor = (
+        st.secrets.get("SUPABASE_SECRET_KEY")
+        or st.secrets.get("SUPABASE_SERVICE_ROLE_KEY")
+    )
     return create_client(
         st.secrets["SUPABASE_URL"],
-        st.secrets["SUPABASE_SERVICE_ROLE_KEY"],
+        chave_servidor,
     )
 
 
