@@ -311,85 +311,95 @@ def tela_dashboard(cliente):
     st.dataframe(recentes, use_container_width=True, hide_index=True)
 
 
-def tela_nova_movimentacao(cliente):
-    st.title("Nova movimentação")
-    st.caption("Registre receitas, despesas e transferências. Anexe o comprovante original quando houver.")
+def tela_lancamento_simples(cliente, tipo, unidade, titulo, descricao_padrao="", categoria_padrao=""):
+    st.title(titulo)
+    st.caption("Preencha só o necessário. A data de hoje será registrada automaticamente.")
 
-    with st.form("nova_movimentacao", clear_on_submit=True):
-        tipo = st.selectbox("Tipo de movimentação", ["Despesa", "Receita", "Transferência"])
-        data_mov = st.date_input("Data da movimentação", date.today())
-        descricao = st.text_input("Descrição", placeholder="Ex.: Compra de farinha, venda de encomenda, retirada para casa")
-        valor = st.number_input("Valor (R$)", min_value=0.01, value=10.00, step=1.00, format="%.2f")
-
-        unidade = ""
-        categoria = ""
-        status = ""
-        titular_conta = ""
-        conta_nome = ""
-        contraparte = ""
-        origem_unidade = ""
-        destino_unidade = ""
-        conta_origem = ""
-        conta_destino = ""
-
-        if tipo in ["Receita", "Despesa"]:
-            unidade = st.selectbox("A movimentação pertence a", ["Amora", "Família"])
-            categoria_opcoes = CATEGORIAS[unidade][tipo]
-            categoria = st.selectbox("Categoria", categoria_opcoes)
-            if tipo == "Receita":
-                status = st.selectbox("Situação", ["Recebido", "Pendente"])
-            else:
-                status = st.selectbox("Situação", ["Pago", "Pendente"])
-            titular_conta = st.selectbox("Titular da conta utilizada", ["Amora", "Família", "Dinheiro / Caixa"])
-            conta_nome = st.text_input("Qual conta ou meio foi utilizado?", placeholder="Ex.: Banco da Amora, conta pessoal, dinheiro")
-            contraparte = st.text_input("Fornecedor / Cliente (opcional)")
-        else:
-            st.info("Transferências não entram como receita ou despesa operacional. Elas apenas movimentam dinheiro entre contas/unidades.")
-            origem_unidade = st.selectbox("Sai de", ["Amora", "Família"])
-            destino_unidade = st.selectbox(
-                "Entra em",
-                ["Amora", "Família"],
-                index=1 if origem_unidade == "Amora" else 0,
-            )
-            conta_origem = st.text_input("Conta de origem", placeholder="Ex.: Conta bancária da Amora")
-            conta_destino = st.text_input("Conta de destino", placeholder="Ex.: Conta pessoal")
-            status = st.selectbox("Situação", ["Concluída", "Pendente"])
-            categoria = "Retirada / transferência"
-
-        observacoes = st.text_area("Observações (opcional)", placeholder="Informações adicionais")
-        arquivo = st.file_uploader("Comprovante (opcional)", type=["pdf", "png", "jpg", "jpeg", "webp"])
-        salvar = st.form_submit_button("Salvar movimentação", type="primary", use_container_width=True)
+    with st.form(f"form_{tipo}_{unidade}", clear_on_submit=True):
+        descricao = st.text_input(
+            "O que foi?",
+            value=descricao_padrao,
+            placeholder="Ex.: Compra de farinha, venda do dia, supermercado",
+        )
+        valor = st.number_input(
+            "Valor (R$)",
+            min_value=0.01,
+            value=None,
+            step=1.0,
+            format="%.2f",
+            placeholder="0,00",
+        )
+        arquivo = st.file_uploader(
+            "Comprovante (opcional)",
+            type=["pdf", "png", "jpg", "jpeg", "webp"],
+        )
+        with st.expander("Data diferente de hoje?"):
+            data_mov = st.date_input("Data do lançamento", date.today())
+        salvar = st.form_submit_button("Salvar", type="primary", use_container_width=True)
 
     if salvar:
         if not descricao.strip():
-            st.error("Informe uma descrição.")
+            st.error("Escreva uma descrição curta.")
+            return
+        if valor is None or float(valor) <= 0:
+            st.error("Informe um valor válido.")
             return
 
         dados = {
             "data": data_mov.isoformat(),
             "tipo": tipo,
-            "unidade": unidade if tipo != "Transferência" else "Transferência",
+            "unidade": unidade,
             "descricao": descricao.strip(),
-            "categoria": categoria,
+            "categoria": categoria_padrao,
             "valor": float(valor),
-            "status": status,
-            "titular_conta": titular_conta or None,
-            "conta_nome": conta_nome.strip() or None,
-            "contraparte": contraparte.strip() or None,
-            "origem_unidade": origem_unidade or None,
-            "destino_unidade": destino_unidade or None,
-            "conta_origem": conta_origem.strip() or None,
-            "conta_destino": conta_destino.strip() or None,
-            "observacoes": observacoes.strip() or None,
+            "status": "Recebido" if tipo == "Receita" else "Pago",
+            "titular_conta": None,
+            "conta_nome": None,
+            "contraparte": None,
+            "origem_unidade": None,
+            "destino_unidade": None,
+            "conta_origem": None,
+            "conta_destino": None,
+            "observacoes": None,
             "excluido": False,
         }
         try:
             registrar_movimentacao(cliente, dados, arquivo)
-            st.success("Movimentação registrada com sucesso.")
+            st.success("Lançamento salvo!")
             st.rerun()
         except Exception as erro:
-            st.error(f"Não foi possível salvar. Verifique a conexão, o bucket de comprovantes e a configuração do banco. Detalhe: {erro}")
+            st.error(f"Não foi possível salvar o lançamento: {erro}")
 
+
+def tela_despesa_amora(cliente):
+    tela_lancamento_simples(
+        cliente,
+        tipo="Despesa",
+        unidade="Amora",
+        titulo="Lançar despesa da Amora",
+        categoria_padrao="Despesas da confeitaria",
+    )
+
+
+def tela_venda(cliente):
+    tela_lancamento_simples(
+        cliente,
+        tipo="Receita",
+        unidade="Amora",
+        titulo="Informar venda",
+        descricao_padrao="Vendas do dia",
+        categoria_padrao="Vendas",
+    )
+
+
+def tela_despesa_casa(cliente):
+    tela_lancamento_simples(
+        cliente,
+        tipo="Despesa",
+        unidade="Família",
+        titulo="Lançar despesa de casa",
+        categoria_padrao="Despesas da casa",
+    )
 
 def tela_lancamentos(cliente):
     st.title("Lançamentos")
@@ -542,8 +552,15 @@ def main():
     st.sidebar.title("🍰 Amora Financeiro")
     st.sidebar.caption("Controle da empresa e da família")
     pagina = st.sidebar.radio(
-        "Navegação",
-        ["Visão geral", "Nova movimentação", "Lançamentos", "Relatórios / Excel"],
+        "O que você quer fazer?",
+        [
+            "Visão geral",
+            "Lançar despesa da Amora",
+            "Informar venda",
+            "Lançar despesa de casa",
+            "Histórico",
+            "Relatórios / Excel",
+        ],
     )
     if st.sidebar.button("Sair"):
         st.session_state["autenticado"] = False
@@ -551,9 +568,13 @@ def main():
 
     if pagina == "Visão geral":
         tela_dashboard(cliente)
-    elif pagina == "Nova movimentação":
-        tela_nova_movimentacao(cliente)
-    elif pagina == "Lançamentos":
+    elif pagina == "Lançar despesa da Amora":
+        tela_despesa_amora(cliente)
+    elif pagina == "Informar venda":
+        tela_venda(cliente)
+    elif pagina == "Lançar despesa de casa":
+        tela_despesa_casa(cliente)
+    elif pagina == "Histórico":
         tela_lancamentos(cliente)
     else:
         tela_relatorios(cliente)
