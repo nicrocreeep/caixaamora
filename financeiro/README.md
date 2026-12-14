@@ -27,7 +27,7 @@ Aplicativo Streamlit para controle gerencial das finanças da Amora e da famíli
 3. Cole e execute todo o conteúdo de \`financeiro/schema.sql\`.
 4. Em **Project Settings → API**, copie:
    - Project URL
-   - service_role key (secret)
+   - Secret API key (começa com `sb_secret_`). Se a tela mostrar apenas a chave antiga, use `service_role`.
 
 A chave \`service_role\` dá acesso administrativo ao banco e ao armazenamento. Ela deve ficar somente nos Secrets do Streamlit. Nunca a publique no GitHub, em prints ou no código.
 
@@ -43,7 +43,7 @@ O bucket \`comprovantes\` é privado. O aplicativo acessa os arquivos pelo servi
 
 \`\`\`toml
 SUPABASE_URL = "https://SEU-PROJETO.supabase.co"
-SUPABASE_SERVICE_ROLE_KEY = "SUA_SERVICE_ROLE_KEY"
+SUPABASE_SECRET_KEY = "SUA_CHAVE_SB_SECRET"
 APP_PASSWORD = "CRIE_UMA_SENHA_FORTE"
 SUPABASE_BUCKET = "comprovantes"
 \`\`\`
